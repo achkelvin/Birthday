@@ -1,22 +1,20 @@
 (() => {
   'use strict';
 
-  /* ---------- Things you might want to change ---------- */
-  const CANDLE_COUNT = 5;
-  const WISHES = [
-    'May your cake be tall and your to-do list short.',
-    'Another lap around the sun. Nicely done.',
-    "Calories don't count today. That's the rule.",
-    "You're not older, you're a limited edition.",
-    'Wishing you a year of small joys and big laughs.',
-    'May every traffic light turn green for you today.',
-    "Here's to naps, snacks and good company.",
-    'May your wifi be fast and your worries slow.',
-    'Today the universe owes you one. Wish wisely.',
-    'More cake, more confetti, more you.',
-    'May this year surprise you, only in the good ways.',
-    'May your coffee be strong and your Monday far away.',
-  ];
+  /* ---------- Personal data ----------
+     Lives in data.js (loaded before this file). The fallbacks below only
+     keep the card working if data.js is missing or a field is left out. */
+  const DATA = window.BIRTHDAY_DATA || {};
+  const PERSON = { name: '', firstName: 'you', age: 0, photo: '', photoCaption: '', ...DATA.person };
+  const LETTER = (DATA.letter && DATA.letter.paragraphs) || [];
+  const SIGN_OFF = (DATA.letter && DATA.letter.signOff) || 'With love,';
+  const FROM = (DATA.letter && DATA.letter.from) || '';
+  const MOMENTS = DATA.moments || [];
+  const CAPTION_FALLBACKS = DATA.captionFallbacks && DATA.captionFallbacks.length ? DATA.captionFallbacks : ['♥'];
+  const WISHES = DATA.wishes && DATA.wishes.length ? DATA.wishes : ['Happy birthday!'];
+  const DOG_LINES = (DATA.dog && DATA.dog.lines && DATA.dog.lines.length) ? DATA.dog.lines : ['Boop! 🐾'];
+  const DOG_DARK_LINE = (DATA.dog && DATA.dog.darkLine) || DOG_LINES[0];
+  const DARK_MODE_NAME = DATA.darkModeName || 'Dark mode';
 
   /* ---------- Helpers ---------- */
   const $ = (sel) => document.querySelector(sel);
@@ -27,15 +25,70 @@
     if (cls) node.className = cls;
     return node;
   };
+  const isDark = () => document.body.classList.contains('dim');
+  const cssVar = (name) => getComputedStyle(document.body).getPropertyValue(name).trim();
 
-  const CONFETTI = ['#ff8fa3', '#ffb26b', '#ffd76a', '#7fd8be', '#7cc6fe', '#b79ced'];
-  const LETTERS = ['#ff6f91', '#ff9a3c', '#f2b705', '#2fbf9b', '#3aa0f0', '#9a7be0'];
+  const PALETTES = {
+    light: ['#f4a7b9', '#e57f98', '#f3dfb4', '#fff4dc', '#a8714d', '#d9a58a'],
+    dark: ['#c8102e', '#e63946', '#ff6b7a', '#f4f4f4', '#8e0b20', '#ffffff'],
+  };
+  const palette = () => PALETTES[isDark() ? 'dark' : 'light'];
+  const shapes = () => (isDark()
+    ? ['rect', 'ribbon', 'dot', 'petal', 'bat']
+    : ['rect', 'ribbon', 'dot', 'petal', 'petal']);
+
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const store = {
     get(key) { try { return localStorage.getItem(key); } catch { return null; } },
     set(key, value) { try { localStorage.setItem(key, value); } catch { /* private mode */ } },
   };
+
+  function ordinal(n) {
+    const tens = n % 100;
+    if (tens >= 11 && tens <= 13) return 'th';
+    return { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th';
+  }
+
+  /* ---------- Lily drawing, used beside the cake and on the letter ---------- */
+  function lilySVG() {
+    const petal = 'M0 0C10-12 11-30 0-46C-11-30-10-12 0 0Z';
+    // Six petals: three outer ones behind open first, then three freckled inner ones in front.
+    // Each petal sits in its own group (.bp) so it can unfurl from its base on its own beat.
+    let back = '', front = '', stamens = '';
+    [60, 180, 300].forEach((a, i) => {
+      back += `<g transform="rotate(${a}) scale(.92)"><g class="bp" style="--bd:${(i * 0.09).toFixed(2)}s">` +
+        `<path class="petal" d="${petal}"/><path class="vein" d="M0-4V-38"/></g></g>`;
+    });
+    [0, 120, 240].forEach((a, i) => {
+      front += `<g transform="rotate(${a})"><g class="bp" style="--bd:${(0.28 + i * 0.09).toFixed(2)}s">` +
+        `<path class="petal" d="${petal}"/><path class="vein" d="M0-4V-38"/>` +
+        '<circle class="lily-dot" cx="-3" cy="-14" r="1.3"/><circle class="lily-dot" cx="3" cy="-19" r="1.2"/><circle class="lily-dot" cx="-2" cy="-23" r="1"/></g></g>';
+    });
+    for (let i = 0; i < 6; i++) {
+      const a = (i * 60 + 30) * Math.PI / 180;
+      const x = (Math.sin(a) * 19).toFixed(1), y = (-Math.cos(a) * 19).toFixed(1);
+      stamens += `<line class="stamen" x1="0" y1="0" x2="${x}" y2="${y}"/><ellipse class="anther" cx="${x}" cy="${y}" rx="2.6" ry="1.4" transform="rotate(${i * 60 + 30} ${x} ${y})"/>`;
+    }
+    return '<svg viewBox="-56 -56 112 112" aria-hidden="true">' +
+      '<path class="leaf leaf-l" d="M-6 8C-30 18-46 40-50 54C-34 46-14 34-6 8Z"/>' +
+      '<path class="leaf leaf-r" d="M6 10C26 24 38 44 40 56C26 46 10 34 6 10Z"/>' +
+      back + front + `<g class="bs">${stamens}</g><circle class="lily-heart bh" r="5"/></svg>`;
+  }
+
+  // Play (or replay) the bloom on any element holding a lily
+  function bloom(host, delay = '0s') {
+    host.style.setProperty('--bloom-delay', delay);
+    host.classList.remove('bloom');
+    void host.offsetWidth; // restart the animations
+    host.classList.add('bloom');
+  }
+
+  document.querySelectorAll('.lily').forEach((b, i) => {
+    b.innerHTML = lilySVG();
+    bloom(b, `${1.4 + i * 0.3}s`); // runs once the cake fades in
+  });
+  $('#letterLily').innerHTML = lilySVG();
 
   /* ---------- Sound (all synthesised, no audio files) ---------- */
   const sound = { on: store.get('bday.sound') !== 'off', ctx: null, master: null, noise: null, songUntil: 0 };
@@ -91,20 +144,27 @@
     src.stop(at + dur + 0.02);
   }
 
+  function sweep(from, to, at, dur, vol, type = 'sine') {
+    const c = sound.ctx;
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(from, at);
+    osc.frequency.exponentialRampToValueAtTime(to, at + dur);
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.exponentialRampToValueAtTime(vol, at + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    osc.connect(gain).connect(sound.master);
+    osc.start(at);
+    osc.stop(at + dur + 0.03);
+  }
+
   const sfx = {
     pop() {
       const c = audio(); if (!c) return;
       const t = c.currentTime;
-      const osc = c.createOscillator();
-      const gain = c.createGain();
       const start = rand(520, 700);
-      osc.frequency.setValueAtTime(start, t);
-      osc.frequency.exponentialRampToValueAtTime(start / 3.5, t + 0.1);
-      gain.gain.setValueAtTime(0.22, t);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
-      osc.connect(gain).connect(sound.master);
-      osc.start(t);
-      osc.stop(t + 0.14);
+      sweep(start, start / 3.5, t, 0.11, 0.22);
       noiseBurst(t, 0.05, 0.12, 3000, 1200);
     },
     puff() {
@@ -124,6 +184,17 @@
       const c = audio(); if (!c) return;
       note(660, c.currentTime, 0.18, 0.06, 'sine');
       note(990, c.currentTime + 0.08, 0.25, 0.06, 'sine');
+    },
+    yip() {
+      const c = audio(); if (!c) return;
+      const t = c.currentTime;
+      sweep(700, 1250, t, 0.09, 0.13, 'triangle');
+      sweep(820, 1400, t + 0.14, 0.08, 0.1, 'triangle');
+    },
+    spooky() {
+      const c = audio(); if (!c) return;
+      const t = c.currentTime;
+      [293.66, 349.23, 415.3, 523.25].forEach((f, i) => note(f, t + i * 0.12, 0.9, 0.07, 'sine'));
     },
     song() {
       const c = audio(); if (!c) return;
@@ -147,7 +218,7 @@
     },
   };
 
-  /* ---------- Confetti + sparkles on one canvas ---------- */
+  /* ---------- Confetti, petals, bats, hearts and sparkles on one canvas ---------- */
   const fx = $('#fx');
   const g = fx.getContext('2d');
   const parts = [];
@@ -166,7 +237,7 @@
   function burst(x, y, o = {}) {
     const {
       count = 40, angle = -Math.PI / 2, spread = Math.PI * 2, speed = [3, 9],
-      colors = CONFETTI, shapes = ['rect', 'rect', 'ribbon', 'dot'],
+      colors = palette(), shapes: kinds = shapes(),
       gravity = 0.16, drag = 0.985, life = [80, 140], size = [6, 11], sway = 0,
     } = o;
     const n = reduceMotion ? Math.ceil(count / 4) : count;
@@ -185,7 +256,7 @@
         life: rand(life[0], life[1]),
         fade: 24,
         color: pick(colors),
-        shape: pick(shapes),
+        shape: pick(kinds),
       });
     }
     if (!running && parts.length) {
@@ -205,6 +276,34 @@
     g.fill();
   }
 
+  function drawHeart(s) {
+    g.beginPath();
+    g.moveTo(0, s * 0.35);
+    g.bezierCurveTo(-s * 1.1, -s * 0.35, -s * 0.45, -s * 1.05, 0, -s * 0.45);
+    g.bezierCurveTo(s * 0.45, -s * 1.05, s * 1.1, -s * 0.35, 0, s * 0.35);
+    g.fill();
+  }
+
+  // A small bat with flapping wings
+  function drawBat(s, flap) {
+    const f = 0.55 + Math.sin(flap) * 0.45;
+    g.beginPath();
+    g.moveTo(0, -s * 0.25);
+    g.lineTo(s * 0.18, -s * 0.45);
+    g.lineTo(s * 0.26, -s * 0.2);
+    g.quadraticCurveTo(s * 0.7, -s * 0.6 * f, s * 1.1, -s * 0.2 * f);
+    g.quadraticCurveTo(s * 0.85, 0, s * 0.8, s * 0.25);
+    g.quadraticCurveTo(s * 0.55, s * 0.05, s * 0.4, s * 0.3);
+    g.quadraticCurveTo(s * 0.2, s * 0.1, 0, s * 0.4);
+    g.quadraticCurveTo(-s * 0.2, s * 0.1, -s * 0.4, s * 0.3);
+    g.quadraticCurveTo(-s * 0.55, s * 0.05, -s * 0.8, s * 0.25);
+    g.quadraticCurveTo(-s * 0.85, 0, -s * 1.1, -s * 0.2 * f);
+    g.quadraticCurveTo(-s * 0.7, -s * 0.6 * f, -s * 0.26, -s * 0.2);
+    g.lineTo(-s * 0.18, -s * 0.45);
+    g.closePath();
+    g.fill();
+  }
+
   function tick(now) {
     const k = Math.min((now - last) / 16.667, 3);
     last = now;
@@ -213,7 +312,7 @@
     for (let i = parts.length - 1; i >= 0; i--) {
       const p = parts[i];
       p.life -= k;
-      if (p.life <= 0 || p.y > H + 40) { parts.splice(i, 1); continue; }
+      if (p.life <= 0 || p.y > H + 40 || p.y < -200) { parts.splice(i, 1); continue; }
 
       const d = Math.pow(p.drag, k);
       p.vx *= d;
@@ -229,18 +328,31 @@
       g.fillStyle = p.color;
       g.save();
       g.translate(p.x, p.y);
-      g.rotate(p.rot);
-      if (p.shape === 'dot') {
-        g.beginPath();
-        g.arc(0, 0, p.size * 0.42, 0, 6.283);
-        g.fill();
-      } else if (p.shape === 'star') {
-        drawStar(p.size * (0.4 + alpha * 0.6));
+      if (p.shape === 'bat') {
+        g.rotate(Math.sin(p.wob) * 0.25);
+        drawBat(p.size * 1.3, p.tilt * 2.2);
+      } else if (p.shape === 'heart') {
+        g.rotate(Math.sin(p.wob) * 0.3);
+        drawHeart(p.size);
       } else {
-        g.scale(1, Math.cos(p.tilt));
-        const w = p.shape === 'ribbon' ? p.size * 0.42 : p.size;
-        const h = p.shape === 'ribbon' ? p.size * 1.8 : p.size * 0.62;
-        g.fillRect(-w / 2, -h / 2, w, h);
+        g.rotate(p.rot);
+        if (p.shape === 'dot') {
+          g.beginPath();
+          g.arc(0, 0, p.size * 0.42, 0, 6.283);
+          g.fill();
+        } else if (p.shape === 'star') {
+          drawStar(p.size * (0.4 + alpha * 0.6));
+        } else if (p.shape === 'petal') {
+          g.scale(1, Math.cos(p.tilt));
+          g.beginPath();
+          g.ellipse(0, 0, p.size * 0.32, p.size * 0.7, 0, 0, 6.283);
+          g.fill();
+        } else {
+          g.scale(1, Math.cos(p.tilt));
+          const w = p.shape === 'ribbon' ? p.size * 0.42 : p.size;
+          const h = p.shape === 'ribbon' ? p.size * 1.8 : p.size * 0.62;
+          g.fillRect(-w / 2, -h / 2, w, h);
+        }
       }
       g.restore();
     }
@@ -250,8 +362,18 @@
     else running = false;
   }
 
-  const sparkle = (x, y, count = 8, colors = CONFETTI) => burst(x, y, {
+  const sparkle = (x, y, count = 8, colors = palette()) => burst(x, y, {
     count, colors, shapes: ['star'], speed: [1, 3.6], gravity: 0.03, drag: 0.95, life: [28, 55], size: [6, 12],
+  });
+
+  const hearts = (x, y, count = 7) => burst(x, y, {
+    count, colors: isDark() ? ['#e63946', '#ff6b7a', '#ffffff'] : ['#e57f98', '#f4a7b9', '#a8714d'],
+    shapes: ['heart'], angle: -Math.PI / 2, spread: 1.6, speed: [1.5, 4], gravity: -0.02, drag: 0.97, life: [50, 80], size: [6, 10],
+  });
+
+  const bats = (x, y, count = 12) => burst(x, y, {
+    count, colors: ['#1a1a1a', '#c8102e', '#2b0b10', '#e63946'], shapes: ['bat'],
+    angle: Math.PI / 2, spread: 2.4, speed: [2, 5], gravity: -0.05, drag: 0.985, life: [120, 180], size: [9, 15], sway: 1.2,
   });
 
   function confettiRain() {
@@ -266,7 +388,6 @@
         }
       }, i * 190);
     }
-    // Two soft cannons from the bottom corners
     burst(0, H, { count: 60, angle: -Math.PI / 3, spread: 0.7, speed: [9, 19] });
     burst(W, H, { count: 60, angle: -Math.PI * 2 / 3, spread: 0.7, speed: [9, 19] });
   }
@@ -274,33 +395,41 @@
   /* ---------- Toast ---------- */
   const toastEl = $('#toast');
   let toastTimer = 0;
-  function toast(msg) {
+  function toast(msg, ms = 2600) {
     toastEl.textContent = msg;
     toastEl.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms);
   }
 
   /* ---------- Title: every letter is a tiny xylophone key ---------- */
   const title = $('#title');
   const letters = [];
+  const age = PERSON.age;
+  title.setAttribute('aria-label', age ? `Happy ${age}${ordinal(age)} Birthday` : 'Happy Birthday');
 
-  ['Happy', 'Birthday'].forEach((text) => {
+  const words = age
+    ? [['Happy'], [String(age), ordinal(age)], ['Birthday']]
+    : [['Happy'], ['Birthday']];
+
+  words.forEach((parts) => {
     const word = el('span', 'word');
     word.setAttribute('aria-hidden', 'true');
-    for (const char of text) {
-      const i = letters.length;
-      const ch = el('span', 'ch');
-      const inner = el('span', 'ch-in');
-      ch.style.setProperty('--i', i);
-      ch.style.setProperty('--c', LETTERS[i % LETTERS.length]);
-      ch.dataset.i = i;
-      inner.textContent = char;
-      inner.addEventListener('animationend', () => ch.classList.remove('hop'));
-      ch.append(inner);
-      word.append(ch);
-      letters.push(ch);
-    }
+    parts.forEach((text, partIndex) => {
+      for (const char of text) {
+        const i = letters.length;
+        const ch = el('span', partIndex === 1 ? 'ch sup' : 'ch');
+        const inner = el('span', 'ch-in');
+        ch.style.setProperty('--i', i);
+        ch.style.setProperty('--c', `var(--t${i % 6})`);
+        ch.dataset.i = i;
+        inner.textContent = char;
+        inner.addEventListener('animationend', () => ch.classList.remove('hop'));
+        ch.append(inner);
+        word.append(ch);
+        letters.push(ch);
+      }
+    });
     title.append(word);
   });
 
@@ -321,7 +450,7 @@
     hop(ch);
     sfx.pluck(Number(ch.dataset.i));
     const r = ch.getBoundingClientRect();
-    sparkle(r.left + r.width / 2, r.top + r.height / 3, 6, [LETTERS[ch.dataset.i % LETTERS.length], '#fff']);
+    sparkle(r.left + r.width / 2, r.top + r.height / 3, 6, [getComputedStyle(ch).color, '#fff']);
   });
 
   function letterWave() {
@@ -332,19 +461,21 @@
   const nameBtn = $('#nameBtn');
   const nameText = $('#nameText');
   const nameInput = $('#nameInput');
-  const clean = (v) => (v || '').replace(/\s+/g, ' ').trim().slice(0, 24);
-  let name = clean(new URLSearchParams(location.search).get('name') ?? store.get('bday.name'));
+  const clean = (v) => (v || '').replace(/\s+/g, ' ').trim().slice(0, 28);
+  const fromUrl = new URLSearchParams(location.search).get('name');
+  let name = clean(fromUrl ?? store.get('bday.name') ?? PERSON.name);
   let editing = false;
 
   function renderName() {
     nameText.textContent = name ? `dear ${name}` : 'add a name';
     nameBtn.classList.toggle('empty', !name);
-    document.title = name ? `Happy Birthday, ${name}!` : 'Happy Birthday!';
+    const head = age ? `Happy ${age}${ordinal(age)} Birthday` : 'Happy Birthday';
+    document.title = name ? `${head}, ${name}!` : `${head}!`;
   }
 
   function cardUrl() {
     const url = new URL(location.href);
-    url.search = name ? `?name=${encodeURIComponent(name)}` : '';
+    url.search = name && name !== PERSON.name ? `?name=${encodeURIComponent(name)}` : '';
     url.hash = '';
     return url.toString();
   }
@@ -387,27 +518,31 @@
 
   renderName();
 
-  /* ---------- Cake + candles ---------- */
+  /* ---------- Cake + number candles ---------- */
   const cake = $('#cake');
   const candlesEl = $('#candles');
   const hint = $('#hint');
   const relightWrap = $('#relightWrap');
+  const letterBtn = $('#letterBtn');
   const HINT_LIT = hint.textContent;
   const candles = [];
   let swiping = false;
   let wished = false;
+  let letterSeen = false;
 
-  for (let i = 0; i < CANDLE_COUNT; i++) {
+  const digits = age ? String(age).split('') : ['♥'];
+  digits.forEach((d, i) => {
     const candle = el('button', 'candle');
     candle.type = 'button';
-    candle.setAttribute('aria-label', `Blow out candle ${i + 1}`);
-    candle.style.setProperty('--cc', CONFETTI[(i * 2) % CONFETTI.length]);
+    candle.setAttribute('aria-label', `Blow out the ${d} candle`);
     candle.style.setProperty('--f', `${rand(0.9, 1.4).toFixed(2)}s`);
     candle.style.setProperty('--fd', `${rand(-1.4, 0).toFixed(2)}s`);
-    candle.append(el('span', 'flame'), el('span', 'smoke'), el('span', 'stick'));
+    const digit = el('span', 'digit');
+    digit.textContent = d;
+    candle.append(digit, el('span', 'wick'), el('span', 'flame'), el('span', 'smoke'));
     candlesEl.append(candle);
     candles.push(candle);
-  }
+  });
 
   function setHint(text) {
     hint.style.opacity = 0;
@@ -432,7 +567,13 @@
     relightWrap.inert = false;
     confettiRain();
     letterWave();
+    lilyGarden();
+    document.querySelectorAll('.lily').forEach((l, i) => bloom(l, `${0.2 + i * 0.25}s`));
     sfx.song();
+    if (!letterSeen) {
+      letterBtn.classList.add('nudge');
+      setTimeout(() => { if (!letterSeen) toast(`Psst, ${PERSON.firstName}. There's a letter for you 💌`, 3600); }, 2600);
+    }
   }
 
   function relight() {
@@ -443,11 +584,11 @@
     setHint(HINT_LIT);
     candles.forEach((candle, i) => setTimeout(() => {
       candle.classList.remove('out');
-      candle.setAttribute('aria-label', `Blow out candle ${i + 1}`);
-    }, i * 110));
+      candle.setAttribute('aria-label', `Blow out the ${digits[i]} candle`);
+    }, i * 140));
   }
 
-  // Tap a flame, or press and drag across several
+  // Tap a flame, or press and drag across them
   let swipeX = 0, swipeY = 0;
   candlesEl.addEventListener('pointerdown', (e) => {
     swiping = true;
@@ -469,8 +610,7 @@
   });
   window.addEventListener('pointerup', () => { swiping = false; });
   window.addEventListener('pointercancel', () => { swiping = false; });
-  // Keyboard: Enter / Space on a focused candle
-  candlesEl.addEventListener('click', (e) => blow(e.target.closest('.candle')));
+  candlesEl.addEventListener('click', (e) => blow(e.target.closest('.candle'))); // keyboard
 
   $('#relightBtn').addEventListener('click', relight);
 
@@ -484,6 +624,43 @@
   cake.addEventListener('animationend', (e) => {
     if (e.animationName === 'jelly') cake.classList.remove('wobble');
   });
+
+  /* ---------- Lilies ---------- */
+  let lilyNote = 0;
+  document.querySelectorAll('.lily').forEach((lily) => {
+    lily.addEventListener('click', () => {
+      bloom(lily);
+      const r = lily.getBoundingClientRect();
+      burst(r.left + r.width / 2, r.top + r.height / 2, {
+        count: 16, colors: [cssVar('--lily'), cssVar('--lily-edge'), cssVar('--lily-heart')],
+        shapes: ['petal'], speed: [1.5, 5], gravity: 0.05, drag: 0.97, life: [70, 120], size: [8, 13], sway: 0.6,
+      });
+      sfx.pluck(lilyNote += 2);
+    });
+  });
+
+  // When the wish is made, a handful of lilies bloom around the edges of the screen, then fade
+  const garden = $('#garden');
+  function lilyGarden() {
+    garden.replaceChildren();
+    const narrow = W < 600;
+    const count = narrow ? 6 : 9;
+    for (let i = 0; i < count; i++) {
+      const flower = el('div', 'garden-lily');
+      const side = i % 2 === 0;
+      // Keep them out of the middle so they frame the cake rather than cover it
+      const x = narrow ? rand(-4, 82) : (side ? rand(-2, 20) : rand(72, 92));
+      const y = narrow ? rand(70, 90) : rand(18, 86);
+      const size = rand(narrow ? 46 : 58, narrow ? 72 : 104);
+      flower.style.cssText = `left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;width:${size.toFixed(0)}px;` +
+        `rotate:${rand(-30, 30).toFixed(0)}deg;--sw:${rand(4, 7).toFixed(1)}s`;
+      flower.innerHTML = lilySVG();
+      garden.append(flower);
+      bloom(flower, `${(0.3 + i * 0.22).toFixed(2)}s`);
+      setTimeout(() => flower.classList.add('fade'), 7000 + i * 200);
+      setTimeout(() => flower.remove(), 9000 + i * 200);
+    }
+  }
 
   /* ---------- Wish card ---------- */
   const wishBtn = $('#wish');
@@ -502,6 +679,272 @@
     sparkle(r.left + rand(20, r.width - 20), r.top + 6, 5);
   });
 
+  /* ---------- The hidden letter + photo ---------- */
+  const letter = $('#letter');
+  const polaroid = $('#polaroid');
+  const photo = $('#photo');
+  const toolbar = $('#toolbar');
+  const party = $('#party');
+  const doggo = $('#doggo');
+  let lastFocus = null;
+  let closeTimer = 0;
+
+  $('#letterHello').textContent = `Dear ${PERSON.firstName},`;
+  const body = $('#letterBody');
+  LETTER.forEach((text, i) => {
+    const p = el('p');
+    p.textContent = text;
+    p.style.setProperty('--i', i + 1);
+    body.append(p);
+  });
+  const sign = $('#letterSign');
+  sign.style.setProperty('--i', LETTER.length + 1);
+  sign.textContent = SIGN_OFF;
+  const signName = el('span');
+  signName.textContent = FROM ? `${FROM} ♥` : '♥';
+  sign.append(signName);
+
+  // The photo is optional: if the file isn't there, the polaroid just doesn't show
+  polaroid.hidden = true;
+  if (PERSON.photo) {
+    photo.alt = `Photo of ${PERSON.firstName}`;
+    photo.addEventListener('load', () => { polaroid.hidden = false; });
+    photo.addEventListener('error', () => { polaroid.hidden = true; });
+    photo.src = PERSON.photo;
+  }
+  $('#photoCaption').textContent = PERSON.photoCaption;
+
+  function setBackgroundInert(on) {
+    [party, toolbar, doggo].forEach((n) => { n.inert = on; });
+  }
+
+  function openLetter() {
+    clearTimeout(closeTimer);
+    letterSeen = true;
+    letterBtn.classList.remove('nudge');
+    toastEl.classList.remove('show');
+    lastFocus = document.activeElement;
+    letter.hidden = false;
+    setBackgroundInert(true);
+    requestAnimationFrame(() => requestAnimationFrame(() => letter.classList.add('open')));
+    $('#paper').scrollTop = 0;
+    bloom($('#letterLily'), `${0.9 + LETTER.length * 0.2}s`); // opens as the signature appears
+    letter.querySelector('.letter-close').focus({ preventScroll: true });
+    sfx.chime();
+    setTimeout(() => {
+      const r = $('#paper').getBoundingClientRect();
+      burst(r.left + r.width / 2, r.top + 10, {
+        count: 40, shapes: ['petal', 'heart'], angle: -Math.PI / 2, spread: 2.2, speed: [3, 8], gravity: 0.08, life: [90, 140],
+      });
+    }, 450);
+  }
+
+  function closeLetter() {
+    if (letter.hidden) return;
+    letter.classList.remove('open');
+    setBackgroundInert(false);
+    closeTimer = setTimeout(() => { letter.hidden = true; }, 650);
+    if (lastFocus) lastFocus.focus({ preventScroll: true });
+  }
+
+  /* ---------- A glimpse of moments ---------- */
+  const momentsEl = $('#moments');
+  const deck = $('#deck');
+  const momentsBtn = $('#momentsBtn');
+  const letterMoments = $('#letterMoments');
+  const momentsCount = $('#momentsCount');
+  const momentLoaded = MOMENTS.map(() => false);
+  let cards = [];
+  let order = [];
+  let builtFor = '';
+  let deckBusy = false;
+  let drag = null;
+  let momentsCloseTimer = 0;
+  let momentsReturnFocus = null;
+
+  // Find out which photos really exist; only those become cards
+  MOMENTS.forEach((m, i) => {
+    const probe = new Image();
+    probe.onload = () => {
+      momentLoaded[i] = true;
+      momentsBtn.hidden = false;
+      letterMoments.hidden = false;
+    };
+    probe.src = m.src;
+  });
+
+  function buildDeck() {
+    const list = MOMENTS.filter((_, i) => momentLoaded[i]);
+    const key = list.map((m) => m.src).join('|');
+    if (key === builtFor) return;
+    builtFor = key;
+    deck.replaceChildren();
+    cards = list.map((m, i) => {
+      const card = el('figure', 'mcard');
+      const pic = el('div', 'pic');
+      const img = el('img');
+      img.src = m.src;
+      img.alt = `Moment ${i + 1} of ${list.length}`;
+      img.draggable = false;
+      pic.append(img);
+      const cap = el('figcaption');
+      cap.textContent = m.caption || CAPTION_FALLBACKS[i % CAPTION_FALLBACKS.length];
+      card.append(pic, cap);
+      card.dataset.top = rand(-2.5, 2.5).toFixed(1);
+      card.dataset.back = ((i % 2 ? 1 : -1) * rand(4, 10)).toFixed(1);
+      deck.append(card);
+      return card;
+    });
+    order = cards.map((_, i) => i);
+  }
+
+  function renderDeck() {
+    order.forEach((ci, k) => {
+      const card = cards[ci];
+      card.style.setProperty('--k', Math.min(k, 4));
+      card.style.setProperty('--rot', `${k === 0 ? card.dataset.top : card.dataset.back}deg`);
+      card.style.zIndex = order.length - k;
+      card.classList.toggle('top', k === 0);
+      card.classList.toggle('deep', k > 3);
+      card.setAttribute('aria-hidden', String(k !== 0));
+    });
+    if (cards.length) momentsCount.textContent = `${order[0] + 1} / ${cards.length}`;
+  }
+
+  // Throw the top card off to one side, then tuck it under the stack
+  function nextMoment(dir = -1) {
+    if (deckBusy || cards.length < 2) return;
+    deckBusy = true;
+    const card = cards[order[0]];
+    card.classList.remove('dragging');
+    card.style.setProperty('--x', `${dir * (W * 0.6 + 220)}px`);
+    card.style.setProperty('--r', `${dir * 26}deg`);
+    sfx.flip();
+    setTimeout(() => {
+      order.push(order.shift());
+      card.style.setProperty('--x', '0px');
+      card.style.setProperty('--r', '0deg');
+      renderDeck();
+      deckBusy = false;
+    }, 300);
+  }
+
+  // Bring the last card back in from the side, on top
+  function prevMoment() {
+    if (deckBusy || cards.length < 2) return;
+    deckBusy = true;
+    order.unshift(order.pop());
+    const card = cards[order[0]];
+    card.classList.add('dragging');
+    card.style.setProperty('--x', `${-(W * 0.6 + 220)}px`);
+    card.style.setProperty('--r', '-26deg');
+    renderDeck();
+    void card.offsetWidth;
+    card.classList.remove('dragging');
+    card.style.setProperty('--x', '0px');
+    card.style.setProperty('--r', '0deg');
+    sfx.flip();
+    setTimeout(() => { deckBusy = false; }, 300);
+  }
+
+  deck.addEventListener('pointerdown', (e) => {
+    const card = e.target.closest('.mcard.top');
+    if (!card || deckBusy) return;
+    drag = { card, x0: e.clientX, dx: 0, moved: false };
+    card.classList.add('dragging');
+    card.setPointerCapture(e.pointerId);
+  });
+
+  deck.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    drag.dx = e.clientX - drag.x0;
+    if (Math.abs(drag.dx) > 6) drag.moved = true;
+    drag.card.style.setProperty('--x', `${drag.dx}px`);
+    drag.card.style.setProperty('--r', `${drag.dx / 14}deg`);
+  });
+
+  function endDrag() {
+    if (!drag) return;
+    const { card, dx, moved } = drag;
+    drag = null;
+    card.classList.remove('dragging');
+    if (!moved) nextMoment(-1);                          // a tap flips to the next photo
+    else if (Math.abs(dx) > 80) nextMoment(Math.sign(dx)); // a swipe throws it that way
+    else {                                                // not far enough: spring back
+      card.style.setProperty('--x', '0px');
+      card.style.setProperty('--r', '0deg');
+    }
+  }
+  deck.addEventListener('pointerup', endDrag);
+  deck.addEventListener('pointercancel', endDrag);
+
+  $('#momentsNext').addEventListener('click', () => nextMoment(-1));
+  $('#momentsPrev').addEventListener('click', prevMoment);
+
+  function openMoments() {
+    buildDeck();
+    if (!cards.length) return;
+    clearTimeout(momentsCloseTimer);
+    toastEl.classList.remove('show');
+    momentsReturnFocus = document.activeElement;
+    order.forEach((ci, k) => cards[ci].style.setProperty('--i', k));
+    renderDeck();
+    momentsEl.hidden = false;
+    setBackgroundInert(true);
+    requestAnimationFrame(() => requestAnimationFrame(() => momentsEl.classList.add('open')));
+    $('#momentsNext').focus({ preventScroll: true });
+    sfx.chime();
+    setTimeout(() => burst(W / 2, H * 0.12, {
+      count: 36, shapes: ['petal', 'heart', 'star'], angle: Math.PI / 2, spread: 2.6, speed: [2, 6], gravity: 0.06, sway: 0.6, life: [100, 150],
+    }), 400);
+  }
+
+  function closeMoments() {
+    if (momentsEl.hidden) return;
+    momentsEl.classList.remove('open');
+    setBackgroundInert(false);
+    momentsCloseTimer = setTimeout(() => { momentsEl.hidden = true; }, 500);
+    if (momentsReturnFocus && momentsReturnFocus.isConnected) momentsReturnFocus.focus({ preventScroll: true });
+  }
+
+  momentsBtn.addEventListener('click', openMoments);
+  letterMoments.addEventListener('click', () => {
+    closeLetter();
+    setTimeout(openMoments, 380);
+  });
+  momentsEl.addEventListener('click', (e) => { if (e.target.closest('[data-mclose]')) closeMoments(); });
+  document.addEventListener('keydown', (e) => {
+    if (momentsEl.hidden) return;
+    if (e.key === 'Escape') closeMoments();
+    else if (e.key === 'ArrowRight') nextMoment(-1);
+    else if (e.key === 'ArrowLeft') prevMoment();
+  });
+
+  letterBtn.addEventListener('click', openLetter);
+  letter.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) closeLetter(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLetter(); });
+
+  /* ---------- The dachshund ---------- */
+  const doggoBtn = $('#doggoBtn');
+  let dogLine = 0;
+  let dogTimer = 0;
+
+  doggoBtn.addEventListener('click', () => {
+    doggo.classList.remove('happy');
+    void doggo.offsetWidth;
+    doggo.classList.add('happy');
+    doggo.style.animationPlayState = 'paused';
+    clearTimeout(dogTimer);
+    dogTimer = setTimeout(() => {
+      doggo.classList.remove('happy');
+      doggo.style.animationPlayState = '';
+    }, 1400);
+    sfx.yip();
+    const r = doggoBtn.getBoundingClientRect();
+    hearts(r.left + r.width * 0.5, r.top + 10);
+    toast(isDark() ? DOG_DARK_LINE : DOG_LINES[dogLine++ % DOG_LINES.length]);
+  });
+
   /* ---------- Balloons ---------- */
   const balloonLayer = $('#balloons');
   const popsEl = $('#pops');
@@ -516,20 +959,19 @@
     25: 'Twenty-five. Absolute legend',
     50: 'Fifty?! Go eat some cake',
   };
+  if (age > 1) POP_CHEERS[age] = `${age} pops for ${age} years 🎉`;
 
   function spawnBalloon() {
     if (document.hidden || balloonLayer.childElementCount >= maxBalloons()) return;
-    const color = pick(CONFETTI);
     const size = rand(54, 92);
     const b = el('div', 'balloon');
-    b.dataset.color = color;
     b.style.cssText = `left:${rand(2, 90).toFixed(1)}%;--size:${size.toFixed(0)}px;--dur:${rand(13, 22).toFixed(1)}s;` +
-      `--sway:${rand(12, 30).toFixed(0)}px;--sd:${rand(2.8, 5).toFixed(2)}s;--c:${color}`;
+      `--sway:${rand(12, 30).toFixed(0)}px;--sd:${rand(2.8, 5).toFixed(2)}s;--c:var(--b${Math.floor(rand(0, 5))})`;
     b.innerHTML =
       '<div class="balloon-sway"><svg viewBox="0 0 60 150">' +
       '<path d="M30 76q7 16 0 34t0 36" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.2" stroke-linecap="round"/>' +
-      '<path d="M30 66l-5 9h10z" fill="var(--c)"/>' +
-      '<ellipse class="skin" cx="30" cy="36" rx="26" ry="32" fill="var(--c)"/>' +
+      '<path class="knot" d="M30 66l-5 9h10z"/>' +
+      '<ellipse class="skin" cx="30" cy="36" rx="26" ry="32"/>' +
       '<ellipse cx="20" cy="22" rx="5" ry="9" fill="#fff" opacity=".45" transform="rotate(24 20 22)"/>' +
       '</svg></div>';
     b.addEventListener('animationend', (e) => { if (e.animationName === 'rise') b.remove(); });
@@ -539,9 +981,11 @@
   function popBalloon(b) {
     if (b.classList.contains('popped')) return;
     b.classList.add('popped');
-    const r = b.querySelector('.skin').getBoundingClientRect();
+    const skin = b.querySelector('.skin');
+    const color = getComputedStyle(skin).fill;
+    const r = skin.getBoundingClientRect();
     burst(r.left + r.width / 2, r.top + r.height / 2, {
-      count: 22, colors: [b.dataset.color, b.dataset.color, '#fff'], speed: [2, 7], life: [45, 80], size: [5, 9],
+      count: 22, colors: [color, color, isDark() ? '#ff4d5e' : '#fff'], speed: [2, 7], life: [45, 80], size: [5, 9],
     });
     sfx.pop();
     setTimeout(() => b.remove(), 220);
@@ -553,7 +997,7 @@
     void popsEl.offsetWidth;
     popsEl.classList.add('bump');
     if (POP_CHEERS[pops]) toast(POP_CHEERS[pops]);
-    if (pops % 10 === 0) burst(W / 2, H * 0.4, { count: 70, speed: [4, 12] });
+    if (pops % 10 === 0 || pops === age) burst(W / 2, H * 0.4, { count: 70, speed: [4, 12] });
 
     setTimeout(spawnBalloon, 500); // keep the sky stocked
   }
@@ -570,8 +1014,8 @@
 
   /* ---------- Opening the present ---------- */
   const intro = $('#intro');
-  const party = $('#party');
   const gift = $('#gift');
+  $('#introHint').textContent = `Something for you, ${PERSON.firstName}. Tap to open.`;
 
   gift.addEventListener('click', () => {
     gift.classList.add('open');
@@ -584,6 +1028,7 @@
       intro.classList.add('gone');
       party.hidden = false;
       startBalloons();
+      setTimeout(() => { doggo.hidden = false; }, 2500);
     }, 520);
     setTimeout(() => intro.remove(), 1400);
   }, { once: true });
@@ -603,18 +1048,38 @@
     toast(sound.on ? 'Sound on' : 'Sound off');
   });
 
+  function applyTheme(dark) {
+    document.body.classList.toggle('dim', dark);
+    lightsBtn.setAttribute('aria-pressed', String(dark));
+    const label = dark ? 'Back to daylight' : DARK_MODE_NAME;
+    lightsBtn.setAttribute('aria-label', label);
+    lightsBtn.title = label;
+    themeMeta.content = dark ? '#0b0507' : '#fdf1e4';
+  }
+  applyTheme(isDark()); // set the button's label from the data on load
+
   lightsBtn.addEventListener('click', () => {
-    const dim = document.body.classList.toggle('dim');
-    lightsBtn.setAttribute('aria-pressed', String(dim));
-    lightsBtn.setAttribute('aria-label', dim ? 'Turn the lights up' : 'Dim the lights');
-    lightsBtn.title = dim ? 'Turn the lights up' : 'Dim the lights';
-    themeMeta.content = dim ? '#1b1430' : '#fff3e6';
+    const dark = !isDark();
+    if (document.startViewTransition && !reduceMotion) document.startViewTransition(() => applyTheme(dark));
+    else applyTheme(dark);
+    const r = lightsBtn.getBoundingClientRect();
+    if (dark) {
+      sfx.spooky();
+      setTimeout(() => bats(r.left + r.width / 2, r.bottom, 14), 250);
+      toast(`${DARK_MODE_NAME} 🦇`);
+    } else {
+      sfx.chime();
+      setTimeout(() => burst(r.left + r.width / 2, r.bottom, {
+        count: 30, shapes: ['petal'], angle: Math.PI / 2, spread: 2, speed: [2, 6], gravity: 0.06, sway: 0.6, life: [100, 150],
+      }), 250);
+      toast('Back to daylight 🌸');
+    }
   });
 
   $('#shareBtn').addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(cardUrl());
-      toast(name ? `Link copied. Send it to ${name}!` : 'Link copied');
+      toast(`Link copied. Send it to ${PERSON.firstName}!`);
     } catch {
       toast('Copy the link from the address bar to share');
     }
@@ -648,7 +1113,7 @@
   }, { passive: true });
 
   document.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('button, input, .skin, .ch, .cake')) return;
+    if (e.target.closest('button, input, .skin, .ch, .cake, .letter, .moments')) return;
     sparkle(e.clientX, e.clientY);
   });
 

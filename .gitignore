@@ -1,1 +1,33 @@
 /.claude
+
+# ---- Personal data: never commit ----
+# The real card content (name, age, letter). Copy data.example.js to data.js.
+/data.js
+# Her photos: the letter polaroid and the Moments deck
+/photo.*
+/photos/*
+!/photos/.gitkeep
+
+# ---- Secrets: env files, keys, credentials ----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+id_rsa*
+id_ed25519*
+*credentials*.json
+*secret*.json
+secrets.*
+*.local.json
+
+# ---- OS / editor noise ----
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
