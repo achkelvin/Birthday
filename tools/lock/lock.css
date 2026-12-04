@@ -1,0 +1,111 @@
+/* Passphrase lock screen for the deployed card (see lock.js). Uses the card's own colour tokens. */
+.lock {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(253, 241, 228, .55);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  transition: opacity .7s var(--soft, ease), visibility 0s .7s;
+}
+
+.lock.open { opacity: 0; visibility: hidden; }
+
+body.locked .intro { visibility: hidden; }
+
+.lock-card {
+  display: grid;
+  justify-items: center;
+  gap: .55rem;
+  width: min(22rem, 100%);
+  padding: 1.8rem 1.4rem 1.4rem;
+  border-radius: 1.4rem;
+  background: var(--paper, #fffaf0);
+  color: var(--paper-ink, #5b3a29);
+  box-shadow: 0 30px 60px -24px rgba(90, 50, 30, .5);
+  text-align: center;
+  transition: transform .7s var(--soft, ease);
+}
+
+.lock.open .lock-card { transform: translateY(-20px) scale(.96); }
+
+.lock-icon {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--accent-2, #f4a7b9), var(--accent, #e57f98) 70%);
+  color: #fff;
+  font-size: 1.4rem;
+  box-shadow: 0 6px 14px -6px var(--accent-shadow, rgba(229, 127, 152, .75));
+  animation: lockBeat 2.4s ease-in-out infinite;
+}
+
+.lock-title {
+  margin: .2rem 0 0;
+  font-family: var(--hand, cursive);
+  font-weight: 700;
+  font-size: 2rem;
+  line-height: 1.1;
+  color: var(--accent, #e57f98);
+}
+
+.lock-text, .lock-hint, .lock-msg { margin: 0; font-weight: 700; }
+.lock-text { opacity: .8; }
+.lock-hint { font-size: .9rem; opacity: .7; }
+.lock-msg { min-height: 1.3em; font-size: .92rem; color: var(--accent, #e57f98); }
+
+.lock-input {
+  width: 100%;
+  margin-top: .4rem;
+  padding: .7rem 1rem;
+  border: 1.5px solid var(--paper-line, #f1dfc7);
+  border-radius: 999px;
+  background: #fff;
+  color: #5b3a29;
+  font: inherit;
+  font-weight: 700;
+  font-size: 1.05rem;
+  text-align: center;
+  outline: none;
+}
+
+.lock-input:focus { border-color: var(--accent, #e57f98); box-shadow: 0 0 0 4px rgba(229, 127, 152, .2); }
+
+.lock-btn {
+  margin-top: .3rem;
+  padding: .6em 1.6em;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--accent-2, #f4a7b9), var(--accent, #e57f98));
+  color: #fff;
+  font-family: var(--display, inherit);
+  font-weight: 800;
+  font-size: 1.05rem;
+  box-shadow: 0 8px 18px -8px var(--accent-shadow, rgba(229, 127, 152, .75));
+  cursor: pointer;
+}
+
+.lock-btn:disabled { opacity: .6; cursor: progress; }
+
+.lock-card.shake { animation: lockShake .45s ease; }
+
+@keyframes lockShake {
+  20%, 60% { transform: translateX(-8px); }
+  40%, 80% { transform: translateX(8px); }
+}
+
+@keyframes lockBeat {
+  0%, 100% { transform: scale(1); }
+  15% { transform: scale(1.12); }
+  30% { transform: scale(1); }
+  45% { transform: scale(1.08); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lock-icon, .lock-card.shake { animation: none; }
+}

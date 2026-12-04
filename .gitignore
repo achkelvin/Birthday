@@ -8,6 +8,10 @@
 /photos/*
 !/photos/.gitkeep
 
+# Build output (encrypted site + resized photos) and Vercel's local link
+/.deploy/
+.vercel/
+
 # ---- Secrets: env files, keys, credentials ----
 .env
 .env.*
