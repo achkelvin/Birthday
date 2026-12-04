@@ -99,12 +99,38 @@
       </div>
     </div>
 
-    <button class="wish reveal" id="wish" type="button" style="--d:1.5s">
-      <span class="wish-inner" id="wishInner">
-        <span class="wish-face front" id="wishFront">Tap for a birthday wish</span>
-        <span class="wish-face back" id="wishBack"></span>
+    <!-- Fortune cookie: tap to crack it open; the slip inside holds a birthday wish -->
+    <button class="fortune reveal" id="fortune" type="button" style="--d:1.5s" aria-describedby="fortuneLive">
+      <span class="slip" aria-hidden="true">
+        <span class="slip-text" id="slipText"></span>
+        <span class="slip-lucky" id="slipLucky"></span>
       </span>
+      <span class="cookie" aria-hidden="true">
+        <svg class="cookie-svg" viewBox="0 0 200 120">
+          <defs>
+            <linearGradient id="cookieGold" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#f7cd7e"/><stop offset=".6" stop-color="#e7a04f"/><stop offset="1" stop-color="#c97a32"/>
+            </linearGradient>
+            <linearGradient id="cookieChoc" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#7a3b30"/><stop offset=".6" stop-color="#4e211b"/><stop offset="1" stop-color="#2d110e"/>
+            </linearGradient>
+          </defs>
+          <!-- One arched top, pointed lower corners, and the fold pinched up in the middle with the dark opening below -->
+          <g class="half half-l">
+            <path class="cookie-inner" d="M82 84C88 94 96 98 100 98L100 70C96 80 90 88 82 84Z"/>
+            <path class="cookie-body" d="M100 14C60 14 20 40 24 92C40 80 64 76 82 84C90 88 96 80 100 70Z"/>
+            <path class="cookie-fold" d="M100 16C95 36 95 54 100 70"/>
+            <path class="cookie-shine" d="M40 54C46 36 64 24 84 21"/>
+          </g>
+          <g class="half half-r">
+            <path class="cookie-inner" d="M118 84C112 94 104 98 100 98L100 70C104 80 110 88 118 84Z"/>
+            <path class="cookie-body" d="M100 14C140 14 180 40 176 92C160 80 136 76 118 84C110 88 104 80 100 70Z"/>
+          </g>
+        </svg>
+      </span>
+      <span class="fortune-hint" id="fortuneHint">Tap the cookie for a birthday fortune</span>
     </button>
+    <p class="sr-only" id="fortuneLive" aria-live="polite"></p>
   </main>
 
   <!-- A long little friend who walks by now and then -->

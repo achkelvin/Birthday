@@ -181,6 +181,16 @@
       const scale = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51];
       note(scale[step % scale.length], c.currentTime, 0.5, 0.1, 'sine');
     },
+    crack() { // a crunchy snap, the paper rustling as it unrolls, then a little "ta-da"
+      const c = audio(); if (!c) return;
+      const t = c.currentTime;
+      noiseBurst(t, 0.07, 0.35, 3200, 1400);
+      noiseBurst(t + 0.05, 0.09, 0.25, 2200, 900);
+      noiseBurst(t + 0.34, 0.16, 0.07, 6500, 4200);
+      noiseBurst(t + 0.48, 0.2, 0.05, 5200, 3600);
+      note(880, t + 0.14, 0.5, 0.05, 'sine');
+      note(1318.51, t + 0.22, 0.6, 0.04, 'sine');
+    },
     flip() {
       const c = audio(); if (!c) return;
       note(660, c.currentTime, 0.18, 0.06, 'sine');
@@ -616,22 +626,71 @@
     }
   }
 
-  /* ---------- Wish card ---------- */
-  const wishBtn = $('#wish');
-  const wishInner = $('#wishInner');
-  const wishFaces = [$('#wishFront'), $('#wishBack')];
+  /* ---------- Fortune cookie wishes ---------- */
+  // Tap: the cookie wobbles, cracks, the halves fall away and a slip unrolls with a wish.
+  // Tap again: the slip crumples, a fresh cookie drops in and cracks for the next one.
+  const fortune = $('#fortune');
+  const slipText = $('#slipText');
+  const slipLucky = $('#slipLucky');
+  const fortuneHint = $('#fortuneHint');
+  const fortuneLive = $('#fortuneLive');
+  const wait = (ms) => new Promise((r) => setTimeout(r, reduceMotion ? 0 : ms));
   let wishDeck = [];
-  let wishTurns = 0;
+  let cracking = false;
 
-  wishBtn.addEventListener('click', () => {
+  function nextWish() {
     if (!wishDeck.length) wishDeck = [...WISHES].sort(() => Math.random() - 0.5);
-    wishTurns += 1;
-    wishFaces[wishTurns % 2].textContent = wishDeck.pop(); // write on the hidden side, then flip
-    wishInner.style.setProperty('--r', `${wishTurns * 180}deg`);
-    sfx.flip();
-    const r = wishBtn.getBoundingClientRect();
-    sparkle(r.left + rand(20, r.width - 20), r.top + 6, 5);
-  });
+    return wishDeck.pop();
+  }
+
+  // Three lucky numbers, and her age is always one of them
+  function luckyNumbers() {
+    const nums = new Set(age > 0 ? [age] : []);
+    while (nums.size < 3) nums.add(Math.floor(rand(1, 100)));
+    return [...nums].sort((a, b) => a - b).join(' · ');
+  }
+
+  async function crackCookie() {
+    if (cracking) return;
+    cracking = true;
+    if (fortune.classList.contains('open')) {
+      fortune.classList.add('away'); // crumple the old slip
+      sfx.puff();
+      await wait(300);
+      fortune.classList.add('reset'); // put the halves back together, unseen
+      fortune.classList.remove('open', 'away');
+      void fortune.offsetWidth;
+      fortune.classList.remove('reset');
+      fortune.classList.add('fresh'); // a new cookie drops in
+      await wait(560);
+      fortune.classList.remove('fresh');
+    }
+    fortune.classList.add('wobble');
+    await wait(450);
+    fortune.classList.remove('wobble');
+
+    const wish = nextWish();
+    slipText.textContent = wish;
+    slipLucky.textContent = `Lucky numbers ${luckyNumbers()}`;
+    fortuneLive.textContent = wish;
+    fortune.classList.add('open');
+    fortuneHint.textContent = 'Tap for another fortune';
+    sfx.crack();
+
+    const r = fortune.querySelector('.cookie').getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height * 0.55;
+    burst(x, y, {
+      count: 26, shapes: ['dot'], size: [3, 6], speed: [2, 6], gravity: 0.25, life: [40, 70],
+      angle: -Math.PI / 2, spread: 2.6,
+      colors: isDark() ? ['#4e211b', '#7a3b30', '#2d110e'] : ['#e7a04f', '#f7cd7e', '#c97a32'],
+    });
+    setTimeout(() => sparkle(x, y - 10, 8), 200);
+    await wait(350);
+    cracking = false;
+  }
+
+  fortune.addEventListener('click', crackCookie);
 
   /* ---------- The hidden letter + photo ---------- */
   const letter = $('#letter');
