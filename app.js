@@ -15,6 +15,7 @@
   const DOG_LINES = (DATA.dog && DATA.dog.lines && DATA.dog.lines.length) ? DATA.dog.lines : ['Boop! 🐾'];
   const DOG_DARK_LINE = (DATA.dog && DATA.dog.darkLine) || DOG_LINES[0];
   const DARK_MODE_NAME = DATA.darkModeName || 'Dark mode';
+  const SONG = { spotify: '', title: 'Your song', note: '', ...DATA.song };
 
   /* ---------- Helpers ---------- */
   const $ = (sel) => document.querySelector(sel);
@@ -458,63 +459,16 @@
   }
 
   /* ---------- Name ---------- */
-  const nameBtn = $('#nameBtn');
-  const nameText = $('#nameText');
-  const nameInput = $('#nameInput');
-  const clean = (v) => (v || '').replace(/\s+/g, ' ').trim().slice(0, 28);
-  const fromUrl = new URLSearchParams(location.search).get('name');
-  let name = clean(fromUrl ?? store.get('bday.name') ?? PERSON.name);
-  let editing = false;
+  // The card is made for one person: the name comes only from data.js and can't be changed on the page.
+  const name = PERSON.name.replace(/\s+/g, ' ').trim();
+  try { localStorage.removeItem('bday.name'); } catch { /* private mode */ } // a name typed in by an older version
 
   function renderName() {
-    nameText.textContent = name ? `dear ${name}` : 'add a name';
-    nameBtn.classList.toggle('empty', !name);
+    $('#nameText').textContent = `dear ${name}`;
+    $('#nameRow').hidden = !name;
     const head = age ? `Happy ${age}${ordinal(age)} Birthday` : 'Happy Birthday';
     document.title = name ? `${head}, ${name}!` : `${head}!`;
   }
-
-  function cardUrl() {
-    const url = new URL(location.href);
-    url.search = name && name !== PERSON.name ? `?name=${encodeURIComponent(name)}` : '';
-    url.hash = '';
-    return url.toString();
-  }
-
-  nameBtn.addEventListener('click', () => {
-    editing = true;
-    nameBtn.hidden = true;
-    nameInput.hidden = false;
-    nameInput.value = name;
-    nameInput.focus();
-    nameInput.select();
-  });
-
-  function finishEdit(save) {
-    if (!editing) return;
-    editing = false;
-    const before = name;
-    if (save) name = clean(nameInput.value);
-    nameInput.hidden = true;
-    nameBtn.hidden = false;
-    renderName();
-    if (name === before) return;
-    store.set('bday.name', name);
-    try { history.replaceState(null, '', cardUrl()); } catch { /* file:// pages can refuse this */ }
-    if (name) {
-      const r = nameBtn.getBoundingClientRect();
-      burst(r.left + r.width / 2, r.top + r.height / 2, { count: 36, speed: [3, 8] });
-      sfx.chime();
-      letterWave();
-    }
-  }
-
-  nameInput.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter' && e.key !== 'Escape') return;
-    e.preventDefault(); // otherwise the same Enter press "clicks" the button we refocus
-    finishEdit(e.key === 'Enter');
-    nameBtn.focus();
-  });
-  nameInput.addEventListener('blur', () => finishEdit(true));
 
   renderName();
 
@@ -920,6 +874,79 @@
     else if (e.key === 'ArrowLeft') prevMoment();
   });
 
+  /* ---------- Her song ---------- */
+  // Accepts a Spotify share link (open.spotify.com/track/…, with or without /embed or ?si=…)
+  // or a bare 22-character ID. The embed URL is always rebuilt from the parsed type + ID, so
+  // nothing else from the data file ever reaches the iframe's src, and tracking params are dropped.
+  function spotifyEmbed(value) {
+    const v = String(value || '').trim();
+    if (!v) return '';
+    if (/^[A-Za-z0-9]{22}$/.test(v)) return `https://open.spotify.com/embed/track/${v}?theme=0`;
+    let u;
+    try { u = new URL(v); } catch (_) { return ''; }
+    if (u.protocol !== 'https:' || u.hostname !== 'open.spotify.com') return '';
+    const m = u.pathname.match(/^\/(?:intl-[a-z-]+\/)?(?:embed\/)?(track|album|playlist|episode|show)\/([A-Za-z0-9]{22})\/?$/);
+    return m ? `https://open.spotify.com/embed/${m[1]}/${m[2]}?theme=0` : '';
+  }
+
+  const songEl = $('#song');
+  const songBtn = $('#songBtn');
+  const songPlayer = $('#songPlayer');
+  const songEmbedUrl = spotifyEmbed(SONG.spotify);
+  let songCloseTimer = 0;
+  let songReturnFocus = null;
+
+  if (songEmbedUrl) {
+    songBtn.hidden = false;
+    $('#songBtnText').textContent = SONG.title;
+    $('#songTitle').textContent = SONG.title;
+    $('#songNote').textContent = SONG.note;
+    $('#songNote').hidden = !SONG.note;
+    songEl.querySelector('.record-label').innerHTML = lilySVG();
+  } else if (SONG.spotify) {
+    console.warn('song.spotify in data.js is not a Spotify link or ID, so the song section is hidden.');
+  }
+
+  function openSong() {
+    if (!songEmbedUrl) return;
+    clearTimeout(songCloseTimer);
+    toastEl.classList.remove('show');
+    songReturnFocus = document.activeElement;
+    // Build the player only on first open: Spotify is not contacted until she asks for the song.
+    // Kept afterwards, so the music keeps playing if she closes this and wanders the card.
+    if (!songPlayer.firstChild) {
+      const f = document.createElement('iframe');
+      f.src = songEmbedUrl;
+      f.title = `Spotify player: ${SONG.title}`;
+      f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+      f.referrerPolicy = 'strict-origin-when-cross-origin';
+      songPlayer.appendChild(f);
+    }
+    songEl.hidden = false;
+    setBackgroundInert(true);
+    requestAnimationFrame(() => requestAnimationFrame(() => songEl.classList.add('open')));
+    bloom(songEl.querySelector('.record-label'), '.35s');
+    songEl.querySelector('.song-close').focus({ preventScroll: true });
+    setTimeout(() => {
+      const r = songEl.querySelector('.record').getBoundingClientRect();
+      burst(r.left + r.width / 2, r.top + r.height / 2, {
+        count: 28, shapes: ['heart', 'star'], spread: Math.PI * 2, speed: [2, 6], gravity: 0.04, life: [80, 130],
+      });
+    }, 450);
+  }
+
+  function closeSong() {
+    if (songEl.hidden) return;
+    songEl.classList.remove('open');
+    setBackgroundInert(false);
+    songCloseTimer = setTimeout(() => { songEl.hidden = true; }, 500);
+    if (songReturnFocus && songReturnFocus.isConnected) songReturnFocus.focus({ preventScroll: true });
+  }
+
+  songBtn.addEventListener('click', openSong);
+  songEl.addEventListener('click', (e) => { if (e.target.closest('[data-sclose]')) closeSong(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSong(); });
+
   letterBtn.addEventListener('click', openLetter);
   letter.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) closeLetter(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLetter(); });
@@ -1073,15 +1100,6 @@
         count: 30, shapes: ['petal'], angle: Math.PI / 2, spread: 2, speed: [2, 6], gravity: 0.06, sway: 0.6, life: [100, 150],
       }), 250);
       toast('Back to daylight 🌸');
-    }
-  });
-
-  $('#shareBtn').addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(cardUrl());
-      toast(`Link copied. Send it to ${PERSON.firstName}!`);
-    } catch {
-      toast('Copy the link from the address bar to share');
     }
   });
 

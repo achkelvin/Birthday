@@ -43,12 +43,6 @@
         <g class="when-on"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g>
       </svg>
     </button>
-    <button class="icon-btn" id="shareBtn" type="button" aria-label="Copy a link to this card" title="Copy link">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/>
-        <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>
-      </svg>
-    </button>
   </header>
 
   <!-- Step one: a present to open -->
@@ -67,12 +61,8 @@
   <main class="party" id="party" hidden>
     <h1 class="title" id="title"></h1>
 
-    <div class="name-row reveal" style="--d:.9s">
-      <button class="name" id="nameBtn" type="button" title="Change the name">
-        <span id="nameText">add a name</span>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>
-      </button>
-      <input class="name name-input" id="nameInput" type="text" maxlength="28" placeholder="Who's it for?" aria-label="Birthday person's name" autocomplete="off" spellcheck="false" hidden>
+    <div class="name-row reveal" id="nameRow" style="--d:.9s">
+      <p class="name" id="nameText"></p>
     </div>
 
     <div class="cake-wrap reveal" style="--d:1.1s">
@@ -97,6 +87,10 @@
           <button class="btn soft" id="momentsBtn" type="button" hidden>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
             Moments
+          </button>
+          <button class="btn soft" id="songBtn" type="button" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5.5l11-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>
+            <span id="songBtnText">Your song</span>
           </button>
           <button class="icon-btn small" id="relightBtn" type="button" aria-label="Light the candles again" title="Light the candles again">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4.5h-4.5"/></svg>
@@ -184,6 +178,22 @@
       </div>
       <p class="moments-hint">Swipe or tap the photo</p>
     </div>
+  </div>
+
+  <!-- Her song: a spinning record and the Spotify player (built in app.js on first open) -->
+  <div class="song" id="song" role="dialog" aria-modal="true" aria-labelledby="songTitle" hidden>
+    <div class="song-backdrop" data-sclose></div>
+    <article class="song-card">
+      <button class="icon-btn song-close" type="button" data-sclose aria-label="Close the song">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+      <div class="record" aria-hidden="true">
+        <span class="record-label"></span>
+      </div>
+      <h2 class="song-title" id="songTitle"></h2>
+      <p class="song-note" id="songNote"></p>
+      <div class="song-player" id="songPlayer"></div>
+    </article>
   </div>
 
   <div class="pops" id="pops" aria-hidden="true">🎈 × <b id="popCount">0</b></div>
