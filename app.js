@@ -196,6 +196,13 @@
       note(660, c.currentTime, 0.18, 0.06, 'sine');
       note(990, c.currentTime + 0.08, 0.25, 0.06, 'sine');
     },
+    boing() { // springy jelly "boi-oing"
+      const c = audio(); if (!c) return;
+      const t = c.currentTime;
+      sweep(170, 430, t, 0.12, 0.14, 'sine');
+      sweep(430, 250, t + 0.1, 0.18, 0.1, 'sine');
+      sweep(250, 330, t + 0.26, 0.16, 0.06, 'sine');
+    },
     yip() {
       const c = audio(); if (!c) return;
       const t = c.currentTime;
@@ -578,12 +585,14 @@
 
   $('#relightBtn').addEventListener('click', relight);
 
-  // Poke the cake and it wobbles
+  // Poke the cake and it jiggles, squeezes its eyes shut and boings
   cake.addEventListener('pointerdown', (e) => {
     if (e.target.closest('.candle')) return;
     cake.classList.remove('wobble');
     void cake.offsetWidth;
     cake.classList.add('wobble');
+    sfx.boing();
+    hearts(e.clientX, e.clientY - 10, 5);
   });
   cake.addEventListener('animationend', (e) => {
     if (e.animationName === 'jelly') cake.classList.remove('wobble');
@@ -775,13 +784,17 @@
   let momentsCloseTimer = 0;
   let momentsReturnFocus = null;
 
-  // Find out which photos really exist; only those become cards
+  // Find out which photos really exist; only those become cards.
+  // The earliest one that loads also becomes the polaroid on the Moments button.
+  const momentsThumb = $('#momentsThumb');
+  let thumbIndex = Infinity;
   MOMENTS.forEach((m, i) => {
     const probe = new Image();
     probe.onload = () => {
       momentLoaded[i] = true;
       momentsBtn.hidden = false;
       letterMoments.hidden = false;
+      if (i < thumbIndex) { thumbIndex = i; momentsThumb.src = m.src; }
     };
     probe.src = m.src;
   });
@@ -799,6 +812,15 @@
       img.src = m.src;
       img.alt = `Moment ${i + 1} of ${list.length}`;
       img.draggable = false;
+      // Landscape photos get a landscape frame matching their shape, so nothing is cropped off the sides
+      const fit = () => {
+        const ratio = img.naturalWidth / img.naturalHeight;
+        if (ratio > 1.05) {
+          card.classList.add('wide');
+          img.style.aspectRatio = String(Math.min(ratio, 2));
+        }
+      };
+      if (img.complete && img.naturalWidth) fit(); else img.addEventListener('load', fit, { once: true });
       pic.append(img);
       const cap = el('figcaption');
       cap.textContent = m.caption || CAPTION_FALLBACKS[i % CAPTION_FALLBACKS.length];

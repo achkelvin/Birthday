@@ -70,7 +70,10 @@
       <div class="cake" id="cake">
         <div class="candles" id="candles"></div>
         <div class="tier tier-top"><span class="icing"></span></div>
-        <div class="tier tier-bottom"><span class="icing"></span></div>
+        <div class="tier tier-bottom">
+          <span class="icing"></span>
+          <span class="cake-face" aria-hidden="true"><i class="eye"></i><i class="mouth"></i><i class="eye"></i></span>
+        </div>
         <div class="plate"></div>
       </div>
       <button class="lily lily-right" type="button" aria-label="Another lily"></button>
@@ -80,17 +83,31 @@
       <p class="hint" id="hint">Tap or swipe the flames to make a wish</p>
       <div class="relight-wrap" id="relightWrap" inert>
         <div>
-          <button class="btn letter-btn" id="letterBtn" type="button">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/></svg>
-            A letter for you
+          <!-- An envelope: on hover the seal pops, the flap opens and the letter peeks out -->
+          <button class="mail-btn letter-btn" id="letterBtn" type="button">
+            <span class="mail-letter" aria-hidden="true"></span>
+            <span class="mail-pocket" aria-hidden="true"></span>
+            <span class="mail-flap" aria-hidden="true"></span>
+            <span class="mail-seal" aria-hidden="true">♥</span>
+            <span class="mail-label">A letter for you</span>
           </button>
-          <button class="btn soft" id="momentsBtn" type="button" hidden>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
-            Moments
+          <!-- A polaroid of the first photo, with another one tucked behind it -->
+          <button class="pol-btn" id="momentsBtn" type="button" hidden>
+            <span class="pol-back" aria-hidden="true"></span>
+            <span class="pol-front">
+              <span class="pol-photo" aria-hidden="true"><img id="momentsThumb" alt=""></span>
+              <span class="pol-caption">Moments</span>
+            </span>
           </button>
-          <button class="btn soft" id="songBtn" type="button" hidden>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5.5l11-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>
-            <span id="songBtnText">Your song</span>
+          <!-- A little music player: spinning disc, title, equaliser, progress bar and play button -->
+          <button class="player-btn" id="songBtn" type="button" hidden>
+            <span class="player-art" aria-hidden="true"><span class="player-disc"></span></span>
+            <span class="player-info">
+              <span class="player-title" id="songBtnText">Your song</span>
+              <span class="player-sub" aria-hidden="true"><span class="eq"><i></i><i></i><i></i><i></i></span>tap to play</span>
+              <span class="player-bar" aria-hidden="true"></span>
+            </span>
+            <span class="player-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span>
           </button>
           <button class="icon-btn small" id="relightBtn" type="button" aria-label="Light the candles again" title="Light the candles again">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4.5h-4.5"/></svg>
