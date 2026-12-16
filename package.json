@@ -1,0 +1,13 @@
+{
+  "name": "birthday-card",
+  "private": true,
+  "description": "A small, playful birthday card for the web",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node --test"
+  }
+}
