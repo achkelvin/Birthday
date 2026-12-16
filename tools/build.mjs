@@ -149,7 +149,11 @@ const secrets = [
 ].filter((s) => typeof s === 'string' && s.trim().length >= 4).map((s) => s.trim());
 const songId = String(data.song?.spotify || '').match(/[A-Za-z0-9]{22}/)?.[0];
 if (songId) secrets.push(songId);
-const first = data.person?.firstName && data.person.firstName.length >= 3 ? new RegExp(`\\b${data.person.firstName}\\b`) : null;
+// The first name as a whole word: escaped, and Unicode-aware so names like "Zoë" match too
+const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const first = data.person?.firstName && data.person.firstName.length >= 3
+  ? new RegExp(`(?<![\\p{L}\\p{N}_])${escapeRegExp(data.person.firstName)}(?![\\p{L}\\p{N}_])`, 'u')
+  : null;
 for (const f of ['index.html', 'app.js', 'styles.css', 'lock.js', 'lock.css', 'locked.js', 'vercel.json']) {
   const text = await readFile(join(OUT, f), 'utf8');
   const leak = secrets.find((s) => text.includes(s)) || (first && first.test(text) ? data.person.firstName : null);

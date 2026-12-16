@@ -118,3 +118,25 @@ test('the build explains how to create data.js when it is missing', async (t) =>
 
   await assert.rejects(build(dir), /Copy data\.example\.js to data\.js/);
 });
+
+test('a first name with regex characters does not break the safety scan', async (t) => {
+  const dir = await makeProject();
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const data = await readFile(join(dir, 'data.js'), 'utf8');
+  await writeFile(join(dir, 'data.js'), data.replace('firstName: "Mavis"', 'firstName: "Mavis (Mavy"'));
+
+  await build(dir);
+  const { data: opened } = await decryptData(await readLocked(dir), PASSPHRASE);
+  assert.equal(opened.person.firstName, 'Mavis (Mavy');
+});
+
+test('the safety scan finds a readable first name that ends in an accented letter', async (t) => {
+  const dir = await makeProject();
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const data = await readFile(join(dir, 'data.js'), 'utf8');
+  await writeFile(join(dir, 'data.js'), data.replace('firstName: "Mavis"', 'firstName: "Zoë"'));
+  const html = await readFile(join(dir, 'index.html'), 'utf8');
+  await writeFile(join(dir, 'index.html'), html.replace('</body>', '<p>For Zoë</p>\n</body>'));
+
+  await assert.rejects(build(dir), /Readable personal data in index\.html: "Zoë"/);
+});
