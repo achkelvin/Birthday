@@ -110,3 +110,11 @@ test('the build fails when personal data would be readable in the output', async
 
   await assert.rejects(build(dir), /Readable personal data in index\.html/);
 });
+
+test('the build explains how to create data.js when it is missing', async (t) => {
+  const dir = await makeProject();
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  await rm(join(dir, 'data.js'));
+
+  await assert.rejects(build(dir), /Copy data\.example\.js to data\.js/);
+});

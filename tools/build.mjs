@@ -33,6 +33,7 @@ const hint = (process.env.CARD_HINT || '').trim();
 if (normalise(passphrase).length < 4) fail('Set CARD_PASSPHRASE to the secret word (at least 4 characters).');
 
 // ---- Read data.js (the user's own file) in an isolated context ----
+if (!existsSync(join(ROOT, 'data.js'))) fail('No data.js found. Copy data.example.js to data.js and fill in your own content.');
 const sandbox = { window: {} };
 vm.runInNewContext(await readFile(join(ROOT, 'data.js'), 'utf8'), sandbox, { filename: 'data.js', timeout: 1000 });
 if (!sandbox.window.BIRTHDAY_DATA) fail('data.js did not set window.BIRTHDAY_DATA.');
