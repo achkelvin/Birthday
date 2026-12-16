@@ -75,6 +75,16 @@ Visitors see a lock screen first. Once the right word is typed (capitals and ext
 
 > **Choose a word only they would know.** The encryption is only as strong as the word: avoid their name, their nickname, or anything that appears in the link.
 
+## Testing
+
+The deploy build has end-to-end tests (Node 20.11+, no dependencies to install):
+
+```bash
+npm test
+```
+
+They build a temporary copy of the card from the example data, then decrypt the output the same way the lock screen does. They also check that a wrong word fails and that the safety scan catches readable personal data. CI runs them on every push and pull request.
+
 ## Project structure
 
 ```
@@ -84,9 +94,11 @@ app.js              all behaviour (reads window.BIRTHDAY_DATA)
 data.example.js     example content, safe to commit
 data.js             your content (git-ignored)
 photos/             your photos (git-ignored)
+package.json        npm test and npm run build shortcuts
 tools/
   web-photos.ps1    makes web-sized, metadata-free photo copies
   build.mjs         builds the encrypted site into .deploy/site/
+  build.test.mjs    end-to-end tests for build.mjs
   lock/             the lock screen (lock.js, lock.css) used by the build
 ```
 
