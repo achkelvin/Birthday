@@ -154,6 +154,9 @@ const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const first = data.person?.firstName && data.person.firstName.length >= 3
   ? new RegExp(`(?<![\\p{L}\\p{N}_])${escapeRegExp(data.person.firstName)}(?![\\p{L}\\p{N}_])`, 'u')
   : null;
+// The hint is shown to everyone, so look for the name there in any capitalisation. The other files
+// are matched exactly, because a name like "Will" or "Mark" is also an ordinary word in the code.
+if (first && new RegExp(first.source, 'iu').test(hint)) fail('The hint contains the first name, and anyone can read the hint. Choose another CARD_HINT.');
 for (const f of ['index.html', 'app.js', 'styles.css', 'lock.js', 'lock.css', 'locked.js', 'vercel.json']) {
   const text = await readFile(join(OUT, f), 'utf8');
   const leak = secrets.find((s) => text.includes(s)) || (first && first.test(text) ? data.person.firstName : null);

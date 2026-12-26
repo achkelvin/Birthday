@@ -140,3 +140,10 @@ test('the safety scan finds a readable first name that ends in an accented lette
 
   await assert.rejects(build(dir), /Readable personal data in index\.html: "Zoë"/);
 });
+
+test('the safety scan finds the first name in the hint whatever its capitals', async (t) => {
+  const dir = await makeProject();
+  t.after(() => rm(dir, { recursive: true, force: true }));
+
+  await assert.rejects(build(dir, { CARD_HINT: "mavis's favourite snack" }), /The hint contains the first name/);
+});
