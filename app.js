@@ -647,11 +647,17 @@
   const fortuneLive = $('#fortuneLive');
   const wait = (ms) => new Promise((r) => setTimeout(r, reduceMotion ? 0 : ms));
   let wishDeck = [];
+  let lastWish = '';
   let cracking = false;
 
   function nextWish() {
-    if (!wishDeck.length) wishDeck = [...WISHES].sort(() => Math.random() - 0.5);
-    return wishDeck.pop();
+    if (!wishDeck.length) {
+      wishDeck = [...WISHES].sort(() => Math.random() - 0.5);
+      // A fresh deck must not open with the wish that closed the last one
+      if (wishDeck.at(-1) === lastWish) wishDeck.unshift(wishDeck.pop());
+    }
+    lastWish = wishDeck.pop();
+    return lastWish;
   }
 
   // Three lucky numbers, and her age is always one of them
