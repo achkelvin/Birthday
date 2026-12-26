@@ -1135,6 +1135,7 @@
     setTimeout(() => {
       intro.classList.add('gone');
       party.hidden = false;
+      title.focus({ preventScroll: true }); // the gift is about to be removed; carry on from the title
       startBalloons();
       setTimeout(() => { doggo.hidden = false; }, 2500);
     }, 520);

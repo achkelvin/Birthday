@@ -103,6 +103,9 @@ body.dim { background: #0b0507; }
 button, input { font: inherit; color: inherit; }
 button { touch-action: manipulation; }
 
+/* Focused only from app.js, when the present opens */
+.title:focus { outline: none; }
+
 :focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
