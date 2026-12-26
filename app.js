@@ -548,7 +548,6 @@
   }
 
   function relight() {
-    wished = false;
     cake.classList.remove('all-out');
     relightWrap.classList.remove('show');
     relightWrap.inert = true;
@@ -556,6 +555,8 @@
     candles.forEach((candle, i) => setTimeout(() => {
       candle.classList.remove('out');
       candle.setAttribute('aria-label', `Blow out the ${digits[i]} candle`);
+      // Only once every candle is lit: until then the unlit ones would count as blown out
+      if (i === candles.length - 1) wished = false;
     }, i * 140));
   }
 
