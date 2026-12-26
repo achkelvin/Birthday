@@ -97,6 +97,7 @@
     window.BIRTHDAY_DATA = data;
     lock.classList.add('open');
     document.body.classList.remove('locked');
+    document.querySelector('#gift').focus({ preventScroll: true }); // the form is about to go; keep keyboard users on the card
     const app = document.createElement('script');
     app.src = 'app.js';
     document.body.append(app);
