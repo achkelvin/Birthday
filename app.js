@@ -557,6 +557,7 @@
       candle.setAttribute('aria-label', `Blow out the ${digits[i]} candle`);
       // Only once every candle is lit: until then the unlit ones would count as blown out
       if (i === candles.length - 1) wished = false;
+      if (i === 0) candle.focus({ preventScroll: true }); // the relight button is inert by now
     }, i * 140));
   }
 
