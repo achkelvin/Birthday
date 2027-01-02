@@ -902,11 +902,12 @@
   function endDrag(e) {
     if (!drag || e.pointerId !== drag.pointerId) return;
     const { card, dx, moved } = drag;
+    const cancelled = e.type === 'pointercancel'; // the browser took the gesture over, e.g. to scroll
     drag = null;
     card.classList.remove('dragging');
-    if (!moved) nextMoment(-1);                          // a tap flips to the next photo
-    else if (Math.abs(dx) > 80 && cards.length > 1) nextMoment(Math.sign(dx)); // a swipe throws it that way
-    else {                                                // not far enough, or nothing behind it: spring back
+    if (!moved && !cancelled) nextMoment(-1);            // a tap flips to the next photo
+    else if (!cancelled && Math.abs(dx) > 80 && cards.length > 1) nextMoment(Math.sign(dx)); // a swipe throws it that way
+    else {                                                // cancelled, not far enough, or nothing behind it: spring back
       card.style.setProperty('--x', '0px');
       card.style.setProperty('--r', '0deg');
     }
