@@ -775,6 +775,7 @@
   const momentsBtn = $('#momentsBtn');
   const letterMoments = $('#letterMoments');
   const momentsCount = $('#momentsCount');
+  const momentsLive = $('#momentsLive');
   const momentLoaded = MOMENTS.map(() => false);
   let cards = [];
   let order = [];
@@ -843,7 +844,10 @@
       card.classList.toggle('deep', k > 3);
       card.setAttribute('aria-hidden', String(k !== 0));
     });
-    if (cards.length) momentsCount.textContent = `${order[0] + 1} / ${cards.length}`;
+    if (!cards.length) return;
+    momentsCount.textContent = `${order[0] + 1} / ${cards.length}`;
+    const caption = cards[order[0]].querySelector('figcaption').textContent;
+    momentsLive.textContent = `Photo ${order[0] + 1} of ${cards.length}: ${caption}`;
   }
 
   // Throw the top card off to one side, then tuck it under the stack

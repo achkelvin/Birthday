@@ -202,7 +202,7 @@
   </div>
 
   <!-- A glimpse of moments: a deck of polaroids to swipe through -->
-  <div class="moments" id="moments" role="dialog" aria-modal="true" aria-labelledby="momentsTitle" hidden>
+  <div class="moments" id="moments" role="dialog" aria-modal="true" aria-labelledby="momentsTitle" aria-describedby="momentsLive" hidden>
     <div class="moments-backdrop" data-mclose></div>
     <button class="icon-btn moments-close" type="button" data-mclose aria-label="Close moments">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
@@ -214,12 +214,13 @@
         <button class="icon-btn" id="momentsPrev" type="button" aria-label="Previous photo">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
         </button>
-        <span class="moments-count" id="momentsCount" aria-live="polite"></span>
+        <span class="moments-count" id="momentsCount" aria-hidden="true"></span>
         <button class="icon-btn" id="momentsNext" type="button" aria-label="Next photo">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
         </button>
       </div>
       <p class="moments-hint">Swipe or tap the photo</p>
+      <p class="sr-only" id="momentsLive" aria-live="polite"></p>
     </div>
   </div>
 
