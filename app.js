@@ -904,8 +904,8 @@
     drag = null;
     card.classList.remove('dragging');
     if (!moved) nextMoment(-1);                          // a tap flips to the next photo
-    else if (Math.abs(dx) > 80) nextMoment(Math.sign(dx)); // a swipe throws it that way
-    else {                                                // not far enough: spring back
+    else if (Math.abs(dx) > 80 && cards.length > 1) nextMoment(Math.sign(dx)); // a swipe throws it that way
+    else {                                                // not far enough, or nothing behind it: spring back
       card.style.setProperty('--x', '0px');
       card.style.setProperty('--r', '0deg');
     }
