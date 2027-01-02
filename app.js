@@ -832,6 +832,7 @@
       return card;
     });
     order = cards.map((_, i) => i);
+    momentsEl.classList.toggle('single', cards.length === 1);
   }
 
   function renderDeck() {
@@ -933,7 +934,8 @@
     momentsEl.hidden = false;
     setBackgroundInert(true);
     requestAnimationFrame(() => requestAnimationFrame(() => momentsEl.classList.add('open')));
-    $('#momentsNext').focus({ preventScroll: true });
+    // With a single photo the arrows are hidden, so start from the close button
+    (cards.length > 1 ? $('#momentsNext') : momentsEl.querySelector('.moments-close')).focus({ preventScroll: true });
     sfx.chime();
     setTimeout(() => burst(W / 2, H * 0.12, {
       count: 36, shapes: ['petal', 'heart', 'star'], angle: Math.PI / 2, spread: 2.6, speed: [2, 6], gravity: 0.06, sway: 0.6, life: [100, 150],

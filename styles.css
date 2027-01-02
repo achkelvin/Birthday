@@ -1885,6 +1885,10 @@ body.dim .moments-backdrop { background: rgba(0, 0, 0, .72); }
 
 .moments-controls .icon-btn { color: var(--ink); }
 
+/* Nothing to flip through with only one photo */
+.moments.single .moments-controls,
+.moments.single .moments-hint { display: none; }
+
 .moments-count { min-width: 4.5ch; text-align: center; font-variant-numeric: tabular-nums; }
 
 .moments-hint {
