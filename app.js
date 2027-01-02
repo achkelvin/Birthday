@@ -884,22 +884,23 @@
 
   deck.addEventListener('pointerdown', (e) => {
     const card = e.target.closest('.mcard.top');
-    if (!card || deckBusy) return;
-    drag = { card, x0: e.clientX, dx: 0, moved: false };
+    // Only the first finger or the main mouse button may pick up a photo
+    if (!card || deckBusy || !e.isPrimary || e.button !== 0) return;
+    drag = { card, pointerId: e.pointerId, x0: e.clientX, dx: 0, moved: false };
     card.classList.add('dragging');
     card.setPointerCapture(e.pointerId);
   });
 
   deck.addEventListener('pointermove', (e) => {
-    if (!drag) return;
+    if (!drag || e.pointerId !== drag.pointerId) return;
     drag.dx = e.clientX - drag.x0;
     if (Math.abs(drag.dx) > 6) drag.moved = true;
     drag.card.style.setProperty('--x', `${drag.dx}px`);
     drag.card.style.setProperty('--r', `${drag.dx / 14}deg`);
   });
 
-  function endDrag() {
-    if (!drag) return;
+  function endDrag(e) {
+    if (!drag || e.pointerId !== drag.pointerId) return;
     const { card, dx, moved } = drag;
     drag = null;
     card.classList.remove('dragging');
